@@ -833,7 +833,8 @@ extension BookCollectionViewController: NSCollectionViewDelegate {
     }
     // Files are added to the collection, not onto a specific item.
     // Avoid `.on` so that no item gets the `.asDropTarget` highlight.
-    proposedDropIndexPath.pointee = IndexPath(item: self.collectionViewBooks.value?.count ?? 0, section: 0) as NSIndexPath
+    let itemCount = self.collectionViewBooks.value?.count ?? 0
+    proposedDropIndexPath.pointee = IndexPath(item: itemCount, section: 0) as NSIndexPath
     proposedDropOperation.pointee = .before
     return .copy
   }

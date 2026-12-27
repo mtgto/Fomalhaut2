@@ -3,23 +3,47 @@
 
 import Cocoa
 
-public protocol Archiver {
+public protocol Archiver: Sendable {
   static var utis: [String] { get }
   static var extensions: [String] { get }
   func pageCount() -> Int
 
-  func image(at page: Int, completion: @escaping (_ image: Result<NSImage, ArchiverError>) -> Void)
+  func image(at page: Int) async throws -> sending NSImage
 }
 
 /// Archiver which can provide the raw (encoded) data of a page image without decoding it.
-public protocol ImageDataProviding {
-  func imageData(at page: Int, completion: @escaping (_ data: Result<Data, ArchiverError>) -> Void)
+public protocol ImageDataProviding: Sendable {
+  func imageData(at page: Int) async throws -> Data
 }
 
-public class CombineArchiver: Archiver {
-  public static var utis: [String] =
+extension Archiver where Self: ImageDataProviding {
+  public func image(at page: Int) async throws -> sending NSImage {
+    guard let image = NSImage(data: try await self.imageData(at: page)) else {
+      throw ArchiverError.brokenFile
+    }
+    return image
+  }
+}
+
+extension OperationQueue {
+  /// Run blocking work on this queue, so that it does not occupy a thread of the Swift concurrency's cooperative pool.
+  func run<T>(_ work: @escaping @Sendable () throws -> sending T) async throws -> sending T {
+    return try await withCheckedThrowingContinuation { continuation in
+      self.addOperation {
+        do {
+          continuation.resume(returning: try work())
+        } catch {
+          continuation.resume(throwing: error)
+        }
+      }
+    }
+  }
+}
+
+public final class CombineArchiver: Archiver {
+  public static let utis: [String] =
     ZipArchiver.utis + RarArchiver.utis + PdfArchiver.utis + SevenZipArchiver.utis + FolderArchiver.utis
-  public static var extensions: [String] =
+  public static let extensions: [String] =
     ZipArchiver.extensions + RarArchiver.extensions + PdfArchiver.extensions + SevenZipArchiver.extensions
   private let archiver: Archiver
 
@@ -56,7 +80,7 @@ public class CombineArchiver: Archiver {
     return self.archiver as? ImageDataProviding
   }
 
-  public func image(at page: Int, completion: @escaping (_ image: Result<NSImage, ArchiverError>) -> Void) {
-    self.archiver.image(at: page, completion: completion)
+  public func image(at page: Int) async throws -> sending NSImage {
+    return try await self.archiver.image(at: page)
   }
 }

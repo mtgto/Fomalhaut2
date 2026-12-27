@@ -20,8 +20,8 @@ enum BookCollectionViewControllerError: Error {
 let collectionOrderChangedNotificationName = Notification.Name("collectionOrderChanged")
 
 class BookCollectionViewController: NSViewController, NSMenuItemValidation {
-  static let collectionTabViewInitialIndexKey = "collectionTabViewInitialIndex"
-  static let collectionOrderKey = "collectionOrder"
+  nonisolated static let collectionTabViewInitialIndexKey = "collectionTabViewInitialIndex"
+  nonisolated static let collectionOrderKey = "collectionOrder"
   private let tableViewBooks = BehaviorRelay<AnyRealmCollection<Book>?>(value: nil)
   private let collectionViewBooks = BehaviorRelay<AnyRealmCollection<Book>?>(value: nil)
   let collectionViewStyle = BehaviorRelay<CollectionViewStyle>(value: .collection)
@@ -596,10 +596,15 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
           book.pageCount = document.pageCount()
         }
         // Generate thumbnail
-        document.generateThumbnail().subscribe(onNext: { _ in
+        Task {
+          do {
+            try await document.generateThumbnail()
+          } catch {
+            log.error("Failed to generate a thumbnail: \(error, privacy: .public)")
+          }
           url.stopAccessingSecurityScopedResource()
           document.close()
-        }).disposed(by: self.disposeBag)
+        }
       } catch {
         log.error("Failed to open a document: \(error, privacy: .public)")
       }

@@ -3,14 +3,14 @@
 
 import Cocoa
 import RealmSwift
-import RxSwift
 import Shared
 
 class BookDocument: NSDocument {
-  private var archiver: Archiver! = nil
-  var book: Book?  // should be frozen
-  static let thumbnailMaxWidth: Int = 220  // number of pixel of width
-  static let thumbnailMaxHeight: Int = 340  // width * (2 ^ 0.5) + delta
+  // `read(from:ofType:)` sets these on a background thread before the document is handed to the main thread.
+  nonisolated(unsafe) private var archiver: CombineArchiver! = nil
+  nonisolated(unsafe) var book: Book?  // should be frozen
+  nonisolated static let thumbnailMaxWidth: Int = 220  // number of pixel of width
+  nonisolated static let thumbnailMaxHeight: Int = 340  // width * (2 ^ 0.5) + delta
 
   override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool {
     return true
@@ -92,86 +92,71 @@ class BookDocument: NSDocument {
     }
   }
 
-  func image(at page: Int) -> Observable<NSImage> {
-    return Observable<NSImage>.create { observer in
-      let imageCacheKey = ImageCacheKey(archiveURL: self.fileURL!, pageIndex: page)
-      if let image = imageCache.object(forKey: imageCacheKey) {
-        log.debug("success to load from cache at \(page)")
-        observer.onNext(image)
-        observer.onCompleted()
-      } else {
-        log.debug("fail to load from cache at \(page)")
-        self.archiver?.image(
-          at: page,
-          completion: { (result) in
-            switch result {
-            case .success(let image):
-              imageCache.setObject(image, forKey: imageCacheKey, cost: image.estimatedMemoryCost)
-              observer.onNext(image)
-              observer.onCompleted()
-            case .failure(let error):
-              observer.onError(error)
-            }
-          })
-      }
-      return Disposables.create()
-    }.map { image in
-      if page == 0 {
-        try? self.setBookThumbnail(image)
+  func image(at page: Int) async throws -> NSImage {
+    let imageCacheKey = ImageCacheKey(archiveURL: self.fileURL!, pageIndex: page)
+    if let image = imageCache.object(forKey: imageCacheKey) {
+      log.debug("success to load from cache at \(page)")
+      if page == 0 && self.needsThumbnail() {
+        // Resize on the main thread because the cached image might be on screen
+        try? self.saveThumbnail(Self.thumbnailData(of: image))
       }
       return image
     }
-  }
-
-  func setBookThumbnail(_ image: NSImage) throws {
-    let realm = try threadLocalRealm()
-    if let book = realm.object(ofType: Book.self, forPrimaryKey: self.book!.id) {
-      if book.thumbnailData == nil {
-        if let data = image.resizedImageFixedAspectRatio(
-          maxPixelsWide: BookDocument.thumbnailMaxWidth, maxPixelsHigh: BookDocument.thumbnailMaxHeight)
-        {
-          try realm.write {
-            book.thumbnailData = data
-          }
-        }
-      }
+    log.debug("fail to load from cache at \(page)")
+    let image = try await self.archiver.image(at: page)
+    if page == 0 && self.needsThumbnail() {
+      try? self.saveThumbnail(await Self.makeThumbnailData(of: image))
     }
+    imageCache.setObject(image, forKey: imageCacheKey, cost: image.estimatedMemoryCost)
+    return image
   }
 
   /// Generate the thumbnail of the first page and save it.
   /// If the archiver can provide the raw image data, the full-size image is neither decoded nor put into the image cache.
   /// Otherwise it falls back to loading the first page.
-  func generateThumbnail() -> Observable<Void> {
-    guard let provider = (self.archiver as? CombineArchiver)?.imageDataProvider, self.pageCount() > 0 else {
-      return self.image(at: 0).map { _ in () }
-    }
-    return Observable<Data?>.create { observer in
-      provider.imageData(at: 0) { result in
-        switch result {
-        case .success(let data):
-          observer.onNext(
-            NSImage.thumbnailJPEGData(
-              from: data, maxPixelsWide: BookDocument.thumbnailMaxWidth, maxPixelsHigh: BookDocument.thumbnailMaxHeight)
-          )
-          observer.onCompleted()
-        case .failure(let error):
-          observer.onError(error)
+  func generateThumbnail() async throws {
+    if let provider = self.archiver.imageDataProvider, self.pageCount() > 0 {
+      let data = try await provider.imageData(at: 0)
+      if let thumbnail = await Self.makeThumbnailData(from: data) {
+        if self.needsThumbnail() {
+          try self.saveThumbnail(thumbnail)
         }
+        return
       }
-      return Disposables.create()
-    }.flatMap { jpeg -> Observable<Void> in
-      guard let jpeg else {
-        log.log("Failed to create a thumbnail with ImageIO. Fall back to loading the first page")
-        return self.image(at: 0).map { _ in () }
-      }
-      let realm = try threadLocalRealm()
-      if let book = realm.object(ofType: Book.self, forPrimaryKey: self.book!.id), book.thumbnailData == nil {
-        try realm.write {
-          book.thumbnailData = jpeg
-        }
-      }
-      return Observable.just(())
+      log.log("Failed to create a thumbnail with ImageIO. Fall back to loading the first page")
     }
+    _ = try await self.image(at: 0)
+  }
+
+  private func needsThumbnail() -> Bool {
+    guard let realm = try? threadLocalRealm(), let id = self.book?.id,
+      let book = realm.object(ofType: Book.self, forPrimaryKey: id)
+    else {
+      return false
+    }
+    return book.thumbnailData == nil
+  }
+
+  private func saveThumbnail(_ thumbnail: Data?) throws {
+    guard let thumbnail, let id = self.book?.id else { return }
+    let realm = try threadLocalRealm()
+    if let book = realm.object(ofType: Book.self, forPrimaryKey: id) {
+      try realm.write {
+        book.thumbnailData = thumbnail
+      }
+    }
+  }
+
+  nonisolated private static func thumbnailData(of image: NSImage) -> Data? {
+    return image.resizedImageFixedAspectRatio(maxPixelsWide: thumbnailMaxWidth, maxPixelsHigh: thumbnailMaxHeight)
+  }
+
+  @concurrent nonisolated private static func makeThumbnailData(of image: NSImage) async -> Data? {
+    return thumbnailData(of: image)
+  }
+
+  @concurrent nonisolated private static func makeThumbnailData(from data: Data) async -> Data? {
+    return NSImage.thumbnailJPEGData(from: data, maxPixelsWide: thumbnailMaxWidth, maxPixelsHigh: thumbnailMaxHeight)
   }
 
   func pageCount() -> Int {

@@ -4,26 +4,23 @@
 import Foundation
 import Shared
 
+/// Stateless accessor of UserDefaults, so that it can be used from any thread.
 struct Preferences {
-  static var standard = Preferences()
-  var defaultPageOrder: PageOrder
-  var isReverseScrollDirection: Bool
+  static let standard = Preferences()
 
-  init() {
-    let userDefaults = UserDefaults.standard
-    self.defaultPageOrder = PageOrder.defaultPageOrder(userDefaults)
-    self.isReverseScrollDirection = userDefaults.bool(forKey: ScrollDirection.userDefaultsKey)
+  var defaultPageOrder: PageOrder {
+    return PageOrder.defaultPageOrder()
   }
 
-  mutating func setDefaultPageOrder(_ pageOrder: PageOrder) {
-    let userDefaults = UserDefaults.standard
-    self.defaultPageOrder = pageOrder
-    userDefaults.setValue(pageOrder.rawValue, forKey: PageOrder.userDefaultsKey)
+  var isReverseScrollDirection: Bool {
+    return UserDefaults.standard.bool(forKey: ScrollDirection.userDefaultsKey)
   }
 
-  mutating func setScrollDirection(_ isReverseScrollDirection: Bool) {
-    let userDefaults = UserDefaults.standard
-    self.isReverseScrollDirection = isReverseScrollDirection
-    userDefaults.setValue(isReverseScrollDirection, forKey: ScrollDirection.userDefaultsKey)
+  func setDefaultPageOrder(_ pageOrder: PageOrder) {
+    UserDefaults.standard.setValue(pageOrder.rawValue, forKey: PageOrder.userDefaultsKey)
+  }
+
+  func setScrollDirection(_ isReverseScrollDirection: Bool) {
+    UserDefaults.standard.setValue(isReverseScrollDirection, forKey: ScrollDirection.userDefaultsKey)
   }
 }

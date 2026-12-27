@@ -5,7 +5,7 @@ import Cocoa
 import Quartz
 import RxCocoa
 import RxRelay
-import RxSwift
+@preconcurrency import RxSwift
 import Shared
 
 struct LoadedImage {
@@ -82,23 +82,15 @@ class PreviewViewController: NSViewController, QLPreviewingController {
   }
 
   private func loadImage(pageIndex: Int, archiver: Archiver) -> Observable<NSImage> {
-    return Observable<NSImage>.create { observer in
-      archiver.image(at: pageIndex) { (result) in
-        switch result {
-        case .success(let image):
-          observer.onNext(image)
-          observer.onCompleted()
-          log.debug("success to load image at \(pageIndex)")
-        case .failure(let error):
-          // do nothing (= skip broken page)
-          // TODO: Remember error index in ZipDocument not to reload same error page
-          // observer.onError(error)
-          log.error("fail to load image at \(pageIndex): \(error, privacy: .public)")
-          observer.onCompleted()
-        }
+    return Single.create { try await archiver.image(at: pageIndex) }
+      .asObservable()
+      .do(onNext: { _ in log.debug("success to load image at \(pageIndex)") })
+      .catch { error in
+        // do nothing (= skip broken page)
+        // TODO: Remember error index in ZipDocument not to reload same error page
+        log.error("fail to load image at \(pageIndex): \(error, privacy: .public)")
+        return .empty()
       }
-      return Disposables.create()
-    }
   }
 
   // increment page (two page increment)
@@ -186,26 +178,22 @@ class PreviewViewController: NSViewController, QLPreviewingController {
     }
   }
 
-  func preparePreviewOfFile(at url: URL, completionHandler handler: @escaping (Error?) -> Void) {
+  func preparePreviewOfFile(at url: URL) async throws {
     // Add the supported content types to the QLSupportedContentTypes array in the Info.plist of the extension.
 
     // Perform any setup necessary in order to prepare the view.
 
-    // Call the completion handler so Quick Look knows that the preview is fully loaded.
-    // Quick Look will display a loading spinner while the completion handler is not called.
+    // Quick Look will display a loading spinner until this method returns.
 
     if !["zip", "cbz", "rar", "cbr"].contains(url.pathExtension.lowercased()) {
-      handler(ArchiverError.brokenFile)
-      return
+      throw ArchiverError.brokenFile
     }
     guard let archiver = CombineArchiver(from: url, ofType: "") else {
-      handler(ArchiverError.brokenFile)
-      return
+      throw ArchiverError.brokenFile
     }
     self.pageCount.accept(archiver.pageCount())
     if self.pageCount.value == 0 {
-      handler(ArchiverError.noImage)
-      return
+      throw ArchiverError.noImage
     }
     self.archiver = archiver
     let imageLoaded = self.currentPageIndex.flatMapLatest { (currentPageIndex) in
@@ -235,17 +223,11 @@ class PreviewViewController: NSViewController, QLPreviewingController {
         }
       )
       .disposed(by: self.disposeBag)
-    imageLoaded
-      .take(1)
-      .asSingle()
-      .subscribe { result in
-        if case .failure(let error) = result {
-          log.error("Failed to load image: \(error, privacy: .public)")
-          handler(error)
-        } else {
-          handler(nil)
-        }
-      }
-      .disposed(by: self.disposeBag)
+    do {
+      _ = try await imageLoaded.take(1).asSingle().value
+    } catch {
+      log.error("Failed to load image: \(error, privacy: .public)")
+      throw error
+    }
   }
 }

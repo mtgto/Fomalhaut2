@@ -3,7 +3,7 @@
 
 import Foundation
 
-public enum PageOrder: Int {
+public enum PageOrder: Int, Sendable {
   case ltr = 1
   case rtl = 0
 

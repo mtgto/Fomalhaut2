@@ -4,13 +4,13 @@
 import Cocoa
 import RealmSwift
 import RxRelay
-import RxSwift
+@preconcurrency import RxSwift
 
 enum SchemaMigrationState {
   case start, finish
 }
 
-class Schema {
+final class Schema: Sendable {
   // 0: v0.1.0 - v0.2.0
   // 1: v0.3.0 - v0.3.1
   // 2: v0.3.2 - v0.9.1
@@ -28,7 +28,8 @@ class Schema {
   }
 
   func migrate() throws {
-    var needReorderCollection: Bool = false
+    // The migration block is called synchronously while opening the Realm below.
+    nonisolated(unsafe) var needReorderCollection: Bool = false
     Realm.Configuration.defaultConfiguration = Realm.Configuration(
       schemaVersion: Schema.schemaVersion,
       migrationBlock: { migration, oldSchemaVersion in

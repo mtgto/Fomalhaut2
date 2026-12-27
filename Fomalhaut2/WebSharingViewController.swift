@@ -6,8 +6,8 @@ import RxRelay
 import RxSwift
 
 class WebSharingViewController: NSViewController {
-  static let webServerPortKey = "webServerPort"
-  static let webServerAutoSuspendKey = "webServerAutoSuspend"
+  nonisolated static let webServerPortKey = "webServerPort"
+  nonisolated static let webServerAutoSuspendKey = "webServerAutoSuspend"
   private let dateFormatter = DateFormatter()
   private var timeoutDisposable: Disposable? = nil
   private let disposeBag = DisposeBag()
@@ -38,14 +38,17 @@ class WebSharingViewController: NSViewController {
         self.timeoutDisposable?.dispose()
         if started {
           log.log("Stop WebServer...")
-          WebSharing.shared.stop { (error) in
-            DispatchQueue.main.async {
-              self.portTextField.isEnabled = true
-              self.openBrowserButton.isEnabled = false
-              self.toggleWebServerButton.title = NSLocalizedString("Start", comment: "Start")
-              self.timeoutCheckboxButton.isEnabled = true
-              WebSharing.shared.remoteAddress.accept("")
+          Task {
+            do {
+              try await WebSharing.shared.stop()
+            } catch {
+              log.error("Error while stopping web sharing: \(error, privacy: .public)")
             }
+            self.portTextField.isEnabled = true
+            self.openBrowserButton.isEnabled = false
+            self.toggleWebServerButton.title = NSLocalizedString("Start", comment: "Start")
+            self.timeoutCheckboxButton.isEnabled = true
+            WebSharing.shared.remoteAddress.accept("")
           }
           return false
         } else {

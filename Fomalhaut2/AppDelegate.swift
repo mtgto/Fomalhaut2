@@ -73,7 +73,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSDocumentController.shared.openDocument(
           withContentsOf: URL(fileURLWithPath: filename), display: true
         ) { (document, documentWasAlreadyOpen, error) in
-          // do nothing
+          if let error {
+            log.error("Error while open a file \(filename): \(error)")
+            NSAlert(error: error).runModal()
+          }
         }
       })
       .disposed(by: self.disposeBag)

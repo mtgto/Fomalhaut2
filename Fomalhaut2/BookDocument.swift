@@ -68,6 +68,10 @@ class BookDocument: NSDocument {
       log.error("Failed to open a file \(url.path)")
       throw ArchiverError.brokenFile
     }
+    if archiver.pageCount() == 0 {
+      log.error("No image is found in a file \(url.path)")
+      throw ArchiverError.noImage
+    }
     self.archiver = archiver
     let realm = try threadLocalRealm()
     if let book = realm.objects(Book.self).filter("filePath = %@", url.path).first {

@@ -20,4 +20,9 @@ extension ArchiverError: LocalizedError {
       return NSLocalizedString("ErrorNoImage", comment: "There is no image in archive")
     }
   }
+
+  // NSDocumentController shows only the failure reason after "The document could not be opened."
+  public var failureReason: String? {
+    return self.errorDescription
+  }
 }

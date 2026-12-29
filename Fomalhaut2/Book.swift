@@ -66,7 +66,7 @@ class Book: Object, Encodable {
         bookmarkDataIsStale: &bookmarkDataIsStale)
       self.filePath = securityScopedURL.path
     } catch {
-      log.error("Error while converting Security-Scoped URL: \(error)")
+      log.error("Error while converting Security-Scoped URL: \(error, privacy: .public)")
       self.filePath = url.path
     }
     self.bookmark = bookmark

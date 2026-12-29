@@ -19,7 +19,7 @@ class FolderArchiver: Archiver {
           lhs.lastPathComponent.localizedStandardCompare(rhs.lastPathComponent) == .orderedAscending
         }
     } catch {
-      log.error("Error while fetching folder content: \(error)")
+      log.error("Error while fetching folder content: \(error, privacy: .public)")
       return nil
     }
   }
@@ -32,7 +32,7 @@ class FolderArchiver: Archiver {
     if let image = NSImage(contentsOf: self.entries[page]) {
       completion(.success(image))
     } else {
-      log.info("Can not load a image from \(self.entries[page].path)")
+      log.error("Can not load a image from \(self.entries[page].path)")
       completion(.failure(ArchiverError.brokenFile))
     }
   }

@@ -74,7 +74,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
           withContentsOf: URL(fileURLWithPath: filename), display: true
         ) { (document, documentWasAlreadyOpen, error) in
           if let error {
-            log.error("Error while open a file \(filename): \(error)")
+            log.error("Error while open a file \(filename): \(error, privacy: .public)")
             NSAlert(error: error).runModal()
           }
         }

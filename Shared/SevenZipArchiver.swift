@@ -29,7 +29,7 @@ public class SevenZipArchiver: Archiver {
       self.operationQueue = OperationQueue()
       self.operationQueue.maxConcurrentOperationCount = 1
     } catch {
-      log.info("Failed to open with LzmaArchiver: \(error)")
+      log.log("Failed to open with LzmaArchiver: \(error, privacy: .public)")
       return nil
     }
   }
@@ -62,7 +62,7 @@ extension SevenZipArchiver: ImageDataProviding {
         let data = try self.archive.extract(entry: entry)
         completion(.success(data))
       } catch {
-        log.error("Error while extracting at \(page): \(error)")
+        log.error("Error while extracting at \(page): \(error, privacy: .public)")
         completion(.failure(.brokenFile))
       }
     }

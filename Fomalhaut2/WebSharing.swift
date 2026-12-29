@@ -221,7 +221,7 @@ class WebSharing: NSObject {
               }
               succeed(data)
             case .failure(let error):
-              log.warning("Fail to resize image: \(error)")
+              log.warning("Fail to resize image: \(error, privacy: .public)")
               promise.succeed(self.internalServerError)
             }
           }
@@ -234,11 +234,11 @@ class WebSharing: NSObject {
               if let data = NSImage.thumbnailJPEGData(from: rawData, maxPixelsWide: 1024, maxPixelsHigh: 1024) {
                 succeed(data)
               } else {
-                log.info("Fail to resize image with ImageIO. Fall back to decoding the full-size image")
+                log.log("Fail to resize image with ImageIO. Fall back to decoding the full-size image")
                 decodeAndResize()
               }
             case .failure(let error):
-              log.warning("Fail to load image data: \(error)")
+              log.warning("Fail to load image data: \(error, privacy: .public)")
               promise.succeed(self.internalServerError)
             }
           }
@@ -270,18 +270,18 @@ class WebSharing: NSObject {
 
   func start(port: Int = 8080) throws {
     try self.server.start(port)
-    log.info("WebServer started. port = \(port)")
+    log.log("WebServer started. port = \(port)")
     self.started.accept(true)
   }
 
   func stop(callback: ((Error?) -> Void)? = nil) {
     if self.started.value {
       self.server.stop { (error) in
-        log.info("WebServer is stopped")
+        log.log("WebServer is stopped")
         self.started.accept(false)
         callback?(error)
       }
-      log.info("WebServer is stopping.")
+      log.log("WebServer is stopping.")
     }
   }
 
@@ -333,7 +333,7 @@ class WebSharing: NSObject {
       }
       promise.succeed(data)
     } catch {
-      log.warning("Error while loading asset \(filename): \(error)")
+      log.warning("Error while loading asset \(filename): \(error, privacy: .public)")
       promise.fail(error)
     }
     return promise.futureResult
@@ -356,7 +356,7 @@ class WebSharing: NSObject {
         return archiver
       }
     } catch {
-      log.error("Error while getting type from file: \(error)")
+      log.error("Error while getting type from file: \(error, privacy: .public)")
     }
     return nil
   }

@@ -26,7 +26,7 @@ public class RarArchiver: Archiver {
           return lhs.fileName.localizedStandardCompare(rhs.fileName) == .orderedAscending
         })
     } catch {
-      log.warning("Error while load Rar archive \(error)")
+      log.warning("Error while load Rar archive \(error, privacy: .public)")
       return nil
     }
     if self.entries.isEmpty {
@@ -65,7 +65,7 @@ extension RarArchiver: ImageDataProviding {
         let data = try archive.extract(entry)
         completion(.success(data))
       } catch {
-        log.info("Error while extracting at \(page): \(error)")
+        log.error("Error while extracting at \(page): \(error, privacy: .public)")
         completion(.failure(ArchiverError.brokenFile))
       }
     }

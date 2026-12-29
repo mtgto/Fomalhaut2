@@ -37,7 +37,7 @@ class WebSharingViewController: NSViewController {
       .scan(false) { started, newValue in
         self.timeoutDisposable?.dispose()
         if started {
-          log.info("Stop WebServer...")
+          log.log("Stop WebServer...")
           WebSharing.shared.stop { (error) in
             DispatchQueue.main.async {
               self.portTextField.isEnabled = true
@@ -50,7 +50,7 @@ class WebSharingViewController: NSViewController {
           return false
         } else {
           if let portNumber = Int(self.portTextField.stringValue) {
-            log.info("Start WebServer (port = \(portNumber))")
+            log.log("Start WebServer (port = \(portNumber))")
             if self.timeoutCheckboxButton.state == .on {
               // Close web sharing automatically after 10 minutes since last access
               self.timeoutDisposable = WebSharing.shared.remoteAddress
@@ -73,7 +73,7 @@ class WebSharingViewController: NSViewController {
               self.timeoutCheckboxButton.isEnabled = false
               return true
             } catch {
-              log.error("Failed to start server: \(error)")
+              log.error("Failed to start server: \(error, privacy: .public)")
             }
           }
           return false

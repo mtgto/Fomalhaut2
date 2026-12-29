@@ -64,7 +64,6 @@
 		CEE4D7D625E11B91003B8EB2 /* Shared.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CEE4D7B925E11B28003B8EB2 /* Shared.framework */; };
 		CEE4D7DB25E11BD7003B8EB2 /* ArchiverError.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE296BEB2530722A00674C99 /* ArchiverError.swift */; };
 		CEE4D7E125E11C13003B8EB2 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEE4D7E025E11C13003B8EB2 /* Log.swift */; };
-		CEE4D7E525E11C23003B8EB2 /* XCGLogger in Frameworks */ = {isa = PBXBuildFile; productRef = CEE4D7E425E11C23003B8EB2 /* XCGLogger */; };
 		CEE4D82525E23926003B8EB2 /* PreferencesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEE4D82425E23926003B8EB2 /* PreferencesViewController.swift */; };
 		CEE4D82F25E240B1003B8EB2 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEE4D82E25E240B1003B8EB2 /* Preferences.swift */; };
 		CEE4D83425E245B1003B8EB2 /* Preferences.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = CEE4D83625E245B1003B8EB2 /* Preferences.storyboard */; };
@@ -268,7 +267,6 @@
 				CEE4D7D525E11B89003B8EB2 /* PDFKit.framework in Frameworks */,
 				CEE4D7D425E11B81003B8EB2 /* Unrar in Frameworks */,
 				CEEBAE622721A25D0048034E /* SevenZip in Frameworks */,
-				CEE4D7E525E11C23003B8EB2 /* XCGLogger in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -492,7 +490,6 @@
 			packageProductDependencies = (
 				CEE4D7D125E11B81003B8EB2 /* ZIPFoundation */,
 				CEE4D7D325E11B81003B8EB2 /* Unrar */,
-				CEE4D7E425E11C23003B8EB2 /* XCGLogger */,
 				CEEBAE612721A25D0048034E /* SevenZip */,
 			);
 			productName = Archiver;
@@ -559,7 +556,6 @@
 			packageReferences = (
 				CE296BCB2530671700674C99 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 				CE296C2F2530A4E400674C99 /* XCRemoteSwiftPackageReference "RxSwift" */,
-				CE9EE5E92532C53100B5AF5C /* XCRemoteSwiftPackageReference "XCGLogger" */,
 				CE9FB337258EF8DF00AE8F7A /* XCRemoteSwiftPackageReference "Swiftra" */,
 				CEAD7A0F25A494EC00927D10 /* XCRemoteSwiftPackageReference "Unrar.swift" */,
 				CE4641A825EA7F33004F0F0D /* XCRemoteSwiftPackageReference "RxRealm" */,
@@ -1206,14 +1202,6 @@
 				minimumVersion = 6.0.0;
 			};
 		};
-		CE9EE5E92532C53100B5AF5C /* XCRemoteSwiftPackageReference "XCGLogger" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/DaveWoodCom/XCGLogger.git";
-			requirement = {
-				kind = upToNextMinorVersion;
-				minimumVersion = 7.1.5;
-			};
-		};
 		CE9FB337258EF8DF00AE8F7A /* XCRemoteSwiftPackageReference "Swiftra" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/mtgto/Swiftra.git";
@@ -1280,11 +1268,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = CEAD7A0F25A494EC00927D10 /* XCRemoteSwiftPackageReference "Unrar.swift" */;
 			productName = Unrar;
-		};
-		CEE4D7E425E11C23003B8EB2 /* XCGLogger */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = CE9EE5E92532C53100B5AF5C /* XCRemoteSwiftPackageReference "XCGLogger" */;
-			productName = XCGLogger;
 		};
 		CEEBAE612721A25D0048034E /* SevenZip */ = {
 			isa = XCSwiftPackageProductDependency;

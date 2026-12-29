@@ -7,14 +7,13 @@ import RxCocoa
 import RxRelay
 import RxSwift
 import Shared
-import XCGLogger
 
 struct LoadedImage {
   let preload: Bool
   let images: [NSImage]
 }
 
-let log: XCGLogger = XCGLogger.default
+let log = Shared.log
 let firstImageViewMouseUpNotificationName = Notification.Name("firstImageViewMouseUp")
 let secondImageViewMouseUpNotificationName = Notification.Name("secondImageViewMouseUp")
 
@@ -94,7 +93,7 @@ class PreviewViewController: NSViewController, QLPreviewingController {
           // do nothing (= skip broken page)
           // TODO: Remember error index in ZipDocument not to reload same error page
           // observer.onError(error)
-          log.info("fail to load image at \(pageIndex): \(error)")
+          log.error("fail to load image at \(pageIndex): \(error, privacy: .public)")
           observer.onCompleted()
         }
       }
@@ -241,7 +240,7 @@ class PreviewViewController: NSViewController, QLPreviewingController {
       .asSingle()
       .subscribe { result in
         if case .failure(let error) = result {
-          log.info("Failed to load image: \(error)")
+          log.error("Failed to load image: \(error, privacy: .public)")
           handler(error)
         } else {
           handler(nil)

@@ -6,7 +6,8 @@ import Cocoa
 extension NSImage {
   func resizedImageFixedAspectRatio(maxPixelsWide: Int, maxPixelsHigh: Int) -> Data? {
     guard self.size.width > 0, self.size.height > 0, maxPixelsWide > 0, maxPixelsHigh > 0 else {
-      log.error("Invalid image size or max pixels: \(self.size), \(maxPixelsWide)x\(maxPixelsHigh)")
+      log.error(
+        "Invalid image size or max pixels: \(self.size.width)x\(self.size.height), \(maxPixelsWide)x\(maxPixelsHigh)")
       return nil
     }
     // Fit into the max size while keeping the aspect ratio. Never enlarge the image (scale <= 1.0).

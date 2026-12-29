@@ -37,7 +37,7 @@ public class PdfArchiver: Archiver {
         //log.debug("pdf image size \(image.size.width)x\(image.size.height)")
         completion(.success(image))
       } else {
-        log.info("Error while extracting at \(page)")
+        log.error("Error while extracting at \(page)")
         completion(.failure(ArchiverError.brokenFile))
       }
     }

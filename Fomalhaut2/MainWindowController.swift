@@ -85,7 +85,7 @@ class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuItemVali
         log.debug("Stopped WebSharing")
         if let error {
           // TODO: Show alert
-          log.error("Error while stopping web sharing: \(error)")
+          log.error("Error while stopping web sharing: \(error, privacy: .public)")
         }
       }
     } else {

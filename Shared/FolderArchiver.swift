@@ -19,7 +19,7 @@ class FolderArchiver: Archiver {
           lhs.lastPathComponent.localizedStandardCompare(rhs.lastPathComponent) == .orderedAscending
         }
     } catch {
-      log.error("Error while fetching folder content: \(error)")
+      log.error("Error while fetching folder content: \(error, privacy: .public)")
       return nil
     }
   }

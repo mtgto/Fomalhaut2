@@ -73,7 +73,7 @@ class WebSharingViewController: NSViewController {
               self.timeoutCheckboxButton.isEnabled = false
               return true
             } catch {
-              log.error("Failed to start server: \(error)")
+              log.error("Failed to start server: \(error, privacy: .public)")
             }
           }
           return false

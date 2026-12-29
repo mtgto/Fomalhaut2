@@ -105,7 +105,7 @@ class FilterListViewController: NSViewController, NSOutlineViewDataSource, NSOut
         realm.add(collection)
       }
     } catch {
-      log.error("Error while adding new collection: \(error)")
+      log.error("Error while adding new collection: \(error, privacy: .public)")
     }
   }
 
@@ -126,7 +126,7 @@ class FilterListViewController: NSViewController, NSOutlineViewDataSource, NSOut
         realm.delete(collection)
       }
     } catch {
-      log.error("Error while deleting a collection \(collection.name): \(error)")
+      log.error("Error while deleting a collection \(collection.name): \(error, privacy: .public)")
     }
   }
 
@@ -144,7 +144,7 @@ class FilterListViewController: NSViewController, NSOutlineViewDataSource, NSOut
         realm.add(newCollection)
       }
     } catch {
-      log.error("Error while adding new collection: \(error)")
+      log.error("Error while adding new collection: \(error, privacy: .public)")
     }
   }
 

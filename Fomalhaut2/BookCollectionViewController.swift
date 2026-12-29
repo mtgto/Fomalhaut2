@@ -246,7 +246,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
               try book.setURL(url)
             }
           } catch {
-            log.error("error while update bookmark of book \(url.path): \(error)")
+            log.error("error while update bookmark of book \(url.path): \(error, privacy: .public)")
             single(.failure(error))
             return Disposables.create()
           }
@@ -272,7 +272,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
           }
           if let error {
             // TODO: show error dialog
-            log.error("Error while open a book at \(url.path): \(error)")
+            log.error("Error while open a book at \(url.path): \(error, privacy: .public)")
             single(.failure(error))
           } else {
             guard let document else {
@@ -339,7 +339,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
     self.open(self.collectionViewBooks.value![indexPath.item]).subscribe {
       // do nothing
     } onFailure: { error in
-      log.error("Error while open a book: \(error)")
+      log.error("Error while open a book: \(error, privacy: .public)")
       NSAlert(error: error).runModal()
     } onDisposed: {
       item.opening = false
@@ -354,7 +354,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
       self.open(book).subscribe {
         // do nothing
       } onFailure: { error in
-        log.error("Error while open a book: \(error)")
+        log.error("Error while open a book: \(error, privacy: .public)")
         NSAlert(error: error).runModal()
       }.disposed(by: self.disposeBag)
     }
@@ -379,7 +379,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
         self.tableView.selectRowIndexes([index], byExtendingSelection: false)
       }
     } onFailure: { error in
-      log.error("Error while open a random book: \(error)")
+      log.error("Error while open a random book: \(error, privacy: .public)")
       NSAlert(error: error).runModal()
     }.disposed(by: self.disposeBag)
   }
@@ -399,7 +399,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
         // do nothing
         bookCollectionViewItem?.opening = false
       } onFailure: { error in
-        log.error("Error while open a book: \(error)")
+        log.error("Error while open a book: \(error, privacy: .public)")
         let message = NSLocalizedString("ErrorFileDoesNotExists", comment: "This file does not exists.")
         let information = NSLocalizedString("ErrorBrokenFile", comment: "File is corrupt or unsupported file type")
         self.showModalDialog(message: message, information: information)
@@ -419,7 +419,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
         NSWorkspace.shared.activateFileViewerSelecting([url])
         url.stopAccessingSecurityScopedResource()
       } catch {
-        log.error("Error while resolving URL: \(error)")
+        log.error("Error while resolving URL: \(error, privacy: .public)")
         let message = NSLocalizedString("ErrorUnresolvedBookmarkData", comment: "This book might be deleted.")
         self.showModalDialog(message: message, information: "")
       }
@@ -436,7 +436,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
       }
     } catch {
       // TODO: Show alert
-      log.error("Error while like books: \(error)")
+      log.error("Error while like books: \(error, privacy: .public)")
     }
   }
 
@@ -450,7 +450,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
       }
     } catch {
       // TODO: Show alert
-      log.error("Error while mark as unread books: \(error)")
+      log.error("Error while mark as unread books: \(error, privacy: .public)")
     }
   }
 
@@ -517,7 +517,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
           return try FileManager.default.contentsOfDirectory(atPath: fileURL.path)
             .map { URL(fileURLWithPath: $0, relativeTo: fileURL) }
         } catch {
-          log.error("Error while listing files in the dropped folder: \(error)")
+          log.error("Error while listing files in the dropped folder: \(error, privacy: .public)")
         }
         return [fileURL]
       } else {
@@ -541,7 +541,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
       do {
         try book.setURL(fileURL)
       } catch {
-        log.error("Error while create bookmarkData from \(fileURL.path): \(error)")
+        log.error("Error while create bookmarkData from \(fileURL.path): \(error, privacy: .public)")
         continue
       }
       // Write before open a NSDocument
@@ -601,7 +601,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
           document.close()
         }).disposed(by: self.disposeBag)
       } catch {
-        log.error("Failed to open a document: \(error)")
+        log.error("Failed to open a document: \(error, privacy: .public)")
       }
     }
 

@@ -221,7 +221,7 @@ class WebSharing: NSObject {
               }
               succeed(data)
             case .failure(let error):
-              log.warning("Fail to resize image: \(error)")
+              log.warning("Fail to resize image: \(error, privacy: .public)")
               promise.succeed(self.internalServerError)
             }
           }
@@ -238,7 +238,7 @@ class WebSharing: NSObject {
                 decodeAndResize()
               }
             case .failure(let error):
-              log.warning("Fail to load image data: \(error)")
+              log.warning("Fail to load image data: \(error, privacy: .public)")
               promise.succeed(self.internalServerError)
             }
           }
@@ -333,7 +333,7 @@ class WebSharing: NSObject {
       }
       promise.succeed(data)
     } catch {
-      log.warning("Error while loading asset \(filename): \(error)")
+      log.warning("Error while loading asset \(filename): \(error, privacy: .public)")
       promise.fail(error)
     }
     return promise.futureResult
@@ -356,7 +356,7 @@ class WebSharing: NSObject {
         return archiver
       }
     } catch {
-      log.error("Error while getting type from file: \(error)")
+      log.error("Error while getting type from file: \(error, privacy: .public)")
     }
     return nil
   }

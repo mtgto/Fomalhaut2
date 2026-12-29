@@ -67,7 +67,7 @@ class Schema {
                 newObject!["bookmark"] = newBookmarkData
                 newObject!["filePath"] = newUrl.path
               } catch {
-                log.warning("Error occurs while regenerating bookmark: \(error)")
+                log.warning("Error occurs while regenerating bookmark: \(error, privacy: .public)")
                 migration.delete(newObject!)
               }
             }

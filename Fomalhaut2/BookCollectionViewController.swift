@@ -170,7 +170,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
     NotificationCenter.default.rx.notification(collectionOrderChangedNotificationName, object: nil)
       .subscribe(onNext: { notification in
         if let order = notification.userInfo?["order"] as? CollectionOrder {
-          log.info("Collection order selected: \(String(describing: order))")
+          log.info("Collection order selected: \(String(describing: order), privacy: .public)")
           self.collectionOrder.accept(order)
         } else {
           log.error("Unsupported userInfo from collectionOrderChangedNotification")

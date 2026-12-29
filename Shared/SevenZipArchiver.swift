@@ -29,7 +29,7 @@ public class SevenZipArchiver: Archiver {
       self.operationQueue = OperationQueue()
       self.operationQueue.maxConcurrentOperationCount = 1
     } catch {
-      log.info("Failed to open with LzmaArchiver: \(error, privacy: .public)")
+      log.log("Failed to open with LzmaArchiver: \(error, privacy: .public)")
       return nil
     }
   }

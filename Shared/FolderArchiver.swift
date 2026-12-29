@@ -32,7 +32,7 @@ class FolderArchiver: Archiver {
     if let image = NSImage(contentsOf: self.entries[page]) {
       completion(.success(image))
     } else {
-      log.info("Can not load a image from \(self.entries[page].path)")
+      log.error("Can not load a image from \(self.entries[page].path)")
       completion(.failure(ArchiverError.brokenFile))
     }
   }

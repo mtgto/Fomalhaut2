@@ -161,7 +161,7 @@ class BookDocument: NSDocument {
       return Disposables.create()
     }.flatMap { jpeg -> Observable<Void> in
       guard let jpeg else {
-        log.info("Failed to create a thumbnail with ImageIO. Fall back to loading the first page")
+        log.log("Failed to create a thumbnail with ImageIO. Fall back to loading the first page")
         return self.image(at: 0).map { _ in () }
       }
       let realm = try threadLocalRealm()

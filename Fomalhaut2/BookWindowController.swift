@@ -77,7 +77,7 @@ class BookWindowController: NSWindowController, NSMenuItemValidation, NSWindowDe
         spreadPageViewController.forwardPage()
       }
     } else {
-      log.info("keyDown: \(event.keyCode)")
+      log.log("keyDown: \(event.keyCode)")
     }
   }
 

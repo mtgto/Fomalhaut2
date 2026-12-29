@@ -93,7 +93,7 @@ class PreviewViewController: NSViewController, QLPreviewingController {
           // do nothing (= skip broken page)
           // TODO: Remember error index in ZipDocument not to reload same error page
           // observer.onError(error)
-          log.info("fail to load image at \(pageIndex): \(error, privacy: .public)")
+          log.error("fail to load image at \(pageIndex): \(error, privacy: .public)")
           observer.onCompleted()
         }
       }
@@ -240,7 +240,7 @@ class PreviewViewController: NSViewController, QLPreviewingController {
       .asSingle()
       .subscribe { result in
         if case .failure(let error) = result {
-          log.info("Failed to load image: \(error, privacy: .public)")
+          log.error("Failed to load image: \(error, privacy: .public)")
           handler(error)
         } else {
           handler(nil)

@@ -170,7 +170,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
     NotificationCenter.default.rx.notification(collectionOrderChangedNotificationName, object: nil)
       .subscribe(onNext: { notification in
         if let order = notification.userInfo?["order"] as? CollectionOrder {
-          log.info("Collection order selected: \(String(describing: order), privacy: .public)")
+          log.log("Collection order selected: \(String(describing: order), privacy: .public)")
           self.collectionOrder.accept(order)
         } else {
           log.error("Unsupported userInfo from collectionOrderChangedNotification")
@@ -533,7 +533,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
     }
     for fileURL in validExtensionFileURLs {
       if realm.objects(Book.self).filter("filePath = %@", fileURL.path).first != nil {
-        log.info("file \(fileURL.path) is already added.")
+        log.log("file \(fileURL.path) is already added.")
         continue
       }
       let book = Book()

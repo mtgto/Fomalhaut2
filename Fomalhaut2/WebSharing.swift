@@ -234,7 +234,7 @@ class WebSharing: NSObject {
               if let data = NSImage.thumbnailJPEGData(from: rawData, maxPixelsWide: 1024, maxPixelsHigh: 1024) {
                 succeed(data)
               } else {
-                log.info("Fail to resize image with ImageIO. Fall back to decoding the full-size image")
+                log.log("Fail to resize image with ImageIO. Fall back to decoding the full-size image")
                 decodeAndResize()
               }
             case .failure(let error):
@@ -270,18 +270,18 @@ class WebSharing: NSObject {
 
   func start(port: Int = 8080) throws {
     try self.server.start(port)
-    log.info("WebServer started. port = \(port)")
+    log.log("WebServer started. port = \(port)")
     self.started.accept(true)
   }
 
   func stop(callback: ((Error?) -> Void)? = nil) {
     if self.started.value {
       self.server.stop { (error) in
-        log.info("WebServer is stopped")
+        log.log("WebServer is stopped")
         self.started.accept(false)
         callback?(error)
       }
-      log.info("WebServer is stopping.")
+      log.log("WebServer is stopping.")
     }
   }
 

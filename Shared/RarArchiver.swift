@@ -65,7 +65,7 @@ extension RarArchiver: ImageDataProviding {
         let data = try archive.extract(entry)
         completion(.success(data))
       } catch {
-        log.info("Error while extracting at \(page): \(error, privacy: .public)")
+        log.error("Error while extracting at \(page): \(error, privacy: .public)")
         completion(.failure(ArchiverError.brokenFile))
       }
     }

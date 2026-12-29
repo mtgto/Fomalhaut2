@@ -7,14 +7,13 @@ import RxCocoa
 import RxRelay
 import RxSwift
 import Shared
-import XCGLogger
 
 struct LoadedImage {
   let preload: Bool
   let images: [NSImage]
 }
 
-let log: XCGLogger = XCGLogger.default
+let log = Shared.log
 let firstImageViewMouseUpNotificationName = Notification.Name("firstImageViewMouseUp")
 let secondImageViewMouseUpNotificationName = Notification.Name("secondImageViewMouseUp")
 

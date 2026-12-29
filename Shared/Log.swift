@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2020 mtgto <hogerappa@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
-import Cocoa
-import XCGLogger
+import os
 
-public let log = XCGLogger.default
+public let log = Logger(subsystem: "net.mtgto.Fomalhaut2", category: "default")

@@ -170,7 +170,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
     NotificationCenter.default.rx.notification(collectionOrderChangedNotificationName, object: nil)
       .subscribe(onNext: { notification in
         if let order = notification.userInfo?["order"] as? CollectionOrder {
-          log.info("Collection order selected: \(order)")
+          log.info("Collection order selected: \(String(describing: order))")
           self.collectionOrder.accept(order)
         } else {
           log.error("Unsupported userInfo from collectionOrderChangedNotification")
@@ -517,7 +517,7 @@ class BookCollectionViewController: NSViewController, NSMenuItemValidation {
           return try FileManager.default.contentsOfDirectory(atPath: fileURL.path)
             .map { URL(fileURLWithPath: $0, relativeTo: fileURL) }
         } catch {
-          log.error(error)
+          log.error("Error while listing files in the dropped folder: \(error)")
         }
         return [fileURL]
       } else {

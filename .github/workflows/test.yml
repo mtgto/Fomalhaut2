@@ -3,8 +3,24 @@ name: test
 on:
   push:
     branches: [main]
+    paths:
+      - "Fomalhaut2/**"
+      - "Fomalhaut2.xcodeproj/**"
+      - "Fomalhaut2QuickLook/**"
+      - "Fomalhaut2Tests/**"
+      - "Shared/**"
+      - "LICENSE"
+      - ".github/workflows/test.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "Fomalhaut2/**"
+      - "Fomalhaut2.xcodeproj/**"
+      - "Fomalhaut2QuickLook/**"
+      - "Fomalhaut2Tests/**"
+      - "Shared/**"
+      - "LICENSE"
+      - ".github/workflows/test.yml"
 
 jobs:
   test:

@@ -7,7 +7,7 @@ import XCTest
 @testable import Fomalhaut2
 
 class BookDocumentTests: XCTestCase {
-  func testReadArchiveWithoutImage() throws {
+  @MainActor func testReadArchiveWithoutImage() throws {
     let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "empty", withExtension: "zip"))
 
     XCTAssertThrowsError(try BookDocument().read(from: url, ofType: ZipArchiver.utis[0])) { error in

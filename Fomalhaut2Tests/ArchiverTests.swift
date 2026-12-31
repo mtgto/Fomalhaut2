@@ -5,28 +5,11 @@ import Shared
 import XCTest
 
 class ArchiverTests: XCTestCase {
-  // 10.png (10x1), 2.png (2x1), 3.png (not an image), 4.png (declared size is larger than the actual size), note.txt
-  private static let zip = """
-    UEsDBBQAAAAIAAAAIVzVcNegPgAAAEQAAAAGAAAAMTAucG5n6wzwc+flkuJiYGDg9fRwCQLSIDYjB5BgODQvYRGQ4vZ0cQypuJWc
-    0cDMIN3Nypgx8U02SNrT1c9lnVNCEwBQSwMEFAAAAAgAAAAhXKrs+ko9AAAARAAAAAUAAAAyLnBuZ+sM8HPn5ZLiYmBg4PX0cAkC
-    0kxAzMgBJBgueiqEASluTxfHkIpbyRkZQIlmRsbuiaGfQNKern4u65wSmgBQSwMEFAAAAAgAAAAhXHSsq+IIAAAABgAAAAUAAAAz
-    LnBuZ0sqys9OzQMAUEsDBBQAAAAIAAAAIVxu2SFtPwAAAEQAAAAFAAAANC5wbmfrDPBz5+WS4mJgYOD19HAJAtIsQMzIASQY7oQH
-    CAIpbk8Xx5CKW8kZDEwMrKxMjPbfQ++CpD1d/VzWOSU0AQBQSwMEFAAAAAgAAAAhXIMW3IwDAAAAAQAAAAgAAABub3RlLnR4dKsA
-    AFBLAQIUAxQAAAAIAAAAIVzVcNegPgAAAEQAAAAGAAAAAAAAAAAAAACAAQAAAAAxMC5wbmdQSwECFAMUAAAACAAAACFcquz6Sj0A
-    AABEAAAABQAAAAAAAAAAAAAAgAFiAAAAMi5wbmdQSwECFAMUAAAACAAAACFcdKyr4ggAAAAGAAAABQAAAAAAAAAAAAAAgAHCAAAA
-    My5wbmdQSwECFAMUAAAACAAAACFcbtkhbT8AAACoAAAABQAAAAAAAAAAAAAAgAHtAAAANC5wbmdQSwECFAMUAAAACAAAACFcgxbc
-    jAMAAAABAAAACAAAAAAAAAAAAAAAgAFPAQAAbm90ZS50eHRQSwUGAAAAAAUABQADAQAAeAEAAAAA
-    """
-
   private var url: URL!
 
   override func setUpWithError() throws {
-    self.url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).zip")
-    try XCTUnwrap(Data(base64Encoded: Self.zip, options: .ignoreUnknownCharacters)).write(to: self.url)
-  }
-
-  override func tearDownWithError() throws {
-    try FileManager.default.removeItem(at: self.url)
+    // 10.png (10x1), 2.png (2x1), 3.png (not an image), 4.png (declared size is larger than the actual size), note.txt
+    self.url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "pages", withExtension: "zip"))
   }
 
   private func pixelsWide(_ archiver: CombineArchiver, at page: Int) async throws -> Int? {

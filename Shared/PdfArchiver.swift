@@ -4,16 +4,18 @@
 import Cocoa
 import PDFKit
 
-/// `pdfDocument` is only read, and pages are drawn one at a time on `operationQueue`.
+/// `pdfDocument` is not thread-safe. After `init` it is only used on the serial `operationQueue`.
 public final class PdfArchiver: Archiver, @unchecked Sendable {
   public static let utis: [String] = ["com.adobe.pdf"]
   public static let extensions: [String] = ["pdf"]
   private let pdfDocument: PDFDocument
+  private let numberOfPages: Int
   private let operationQueue: OperationQueue
 
   public init?(url: URL) {
     if let pdfDocument = PDFDocument(url: url) {
       self.pdfDocument = pdfDocument
+      self.numberOfPages = pdfDocument.pageCount
     } else {
       return nil
     }
@@ -22,7 +24,7 @@ public final class PdfArchiver: Archiver, @unchecked Sendable {
   }
 
   public func pageCount() -> Int {
-    return self.pdfDocument.pageCount
+    return self.numberOfPages
   }
 
   public func image(at page: Int) async throws -> sending NSImage {

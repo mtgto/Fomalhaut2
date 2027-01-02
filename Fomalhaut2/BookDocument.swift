@@ -12,7 +12,13 @@ class BookDocument: NSDocument {
   nonisolated static let thumbnailMaxWidth: Int = 220  // number of pixel of width
   nonisolated static let thumbnailMaxHeight: Int = 340  // width * (2 ^ 0.5) + delta
 
-  override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool {
+  // AppKit creates documents on a background thread because they are read concurrently.
+  // Without `nonisolated`, the runtime isolation check of the Swift 6 language mode crashes there.
+  nonisolated override init() {
+    super.init()
+  }
+
+  nonisolated override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool {
     return true
   }
 

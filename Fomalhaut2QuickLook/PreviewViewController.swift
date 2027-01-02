@@ -78,14 +78,16 @@ class PreviewViewController: NSViewController, QLPreviewingController {
       scheduler: MainScheduler.instance
     )
     .enumerated()
-    .map { LoadedImage(preload: $0.index > 0, images: $0.element) }
+    // Called on a background thread
+    .map { @Sendable in LoadedImage(preload: $0.index > 0, images: $0.element) }
   }
 
   private func loadImage(pageIndex: Int, archiver: Archiver) -> Observable<NSImage> {
+    // The closures below are called on a background thread
     return Single.create { try await archiver.image(at: pageIndex) }
       .asObservable()
-      .do(onNext: { _ in log.debug("success to load image at \(pageIndex)") })
-      .catch { error in
+      .do(onNext: { @Sendable _ in log.debug("success to load image at \(pageIndex)") })
+      .catch { @Sendable error in
         // do nothing (= skip broken page)
         // TODO: Remember error index in ZipDocument not to reload same error page
         log.error("fail to load image at \(pageIndex): \(error, privacy: .public)")

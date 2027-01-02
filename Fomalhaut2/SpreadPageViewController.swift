@@ -136,7 +136,19 @@ class SpreadPageViewController: NSViewController {
       scheduler: MainScheduler.instance
     )
     .enumerated()
-    .map { LoadedImage(preload: $0.index > 0, firstPageIndex: pageIndex, images: $0.element) }
+    // Called on a background thread
+    .map { @Sendable in LoadedImage(preload: $0.index > 0, firstPageIndex: pageIndex, images: $0.element) }
+  }
+
+  /// `nonisolated` because the returned closure is called on a background thread.
+  nonisolated private static func monochromeFilter(
+    enabled: BehaviorRelay<Bool>
+  ) -> (LoadedImage) -> LoadedImage {
+    return { loadedImage in
+      guard enabled.value else { return loadedImage }
+      let images = loadedImage.images.map { $0.monochrome() ?? $0 }
+      return LoadedImage(preload: loadedImage.preload, firstPageIndex: loadedImage.firstPageIndex, images: images)
+    }
   }
 
   override var representedObject: Any? {
@@ -191,14 +203,7 @@ class SpreadPageViewController: NSViewController {
       self.currentPageIndex.flatMapLatest { (currentPageIndex) in
         self.fetchImages(pageIndex: currentPageIndex, document: document)
       }
-      .map { (loadedImage: LoadedImage) in
-        if self.monochrome.value {
-          let images = loadedImage.images.map { $0.monochrome() ?? $0 }
-          return LoadedImage(preload: loadedImage.preload, firstPageIndex: loadedImage.firstPageIndex, images: images)
-        } else {
-          return loadedImage
-        }
-      }
+      .map(Self.monochromeFilter(enabled: self.monochrome))
       .observe(on: MainScheduler.instance)
       .subscribe(
         onNext: { (loadedImage) in

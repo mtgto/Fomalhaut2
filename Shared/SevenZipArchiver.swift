@@ -5,7 +5,8 @@ import Cocoa
 import Foundation
 import SevenZip
 
-public class SevenZipArchiver: Archiver {
+/// `archive` is not thread-safe. After `init` it is only used on the serial `operationQueue`.
+public final class SevenZipArchiver: Archiver, @unchecked Sendable {
   public static let utis: [String] = ["org.7-zip.7-zip-archive", "net.mtgto.Fomalhaut2.cb7"]
   public static let extensions: [String] = ["7z", "cb7"]
   private let archive: Archive
@@ -37,33 +38,16 @@ public class SevenZipArchiver: Archiver {
   public func pageCount() -> Int {
     return self.entries.count
   }
-
-  public func image(at page: Int, completion: @escaping (Result<NSImage, ArchiverError>) -> Void) {
-    self.imageData(at: page) { result in
-      switch result {
-      case .success(let data):
-        guard let image = NSImage(data: data) else {
-          completion(.failure(.brokenFile))
-          return
-        }
-        completion(.success(image))
-      case .failure(let error):
-        completion(.failure(error))
-      }
-    }
-  }
 }
 
 extension SevenZipArchiver: ImageDataProviding {
-  public func imageData(at page: Int, completion: @escaping (Result<Data, ArchiverError>) -> Void) {
-    self.operationQueue.addOperation {
+  public func imageData(at page: Int) async throws -> Data {
+    return try await self.operationQueue.run {
       do {
-        let entry = self.entries[page]
-        let data = try self.archive.extract(entry: entry)
-        completion(.success(data))
+        return try self.archive.extract(entry: self.entries[page])
       } catch {
         log.error("Error while extracting at \(page): \(error, privacy: .public)")
-        completion(.failure(.brokenFile))
+        throw ArchiverError.brokenFile
       }
     }
   }

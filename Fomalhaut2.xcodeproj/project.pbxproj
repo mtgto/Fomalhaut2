@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CE5C0A012F00A10000F0A001 /* ArchiverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE5C0A022F00A10000F0A002 /* ArchiverTests.swift */; };
 		CE2AC0582619673E00317DA3 /* BookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2AC0572619673E00317DA3 /* BookTests.swift */; };
 		CE5C0A032F00A10000F0A003 /* BookDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE5C0A042F00A10000F0A004 /* BookDocumentTests.swift */; };
 		CE30280A25305AA000986C9A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE30280925305AA000986C9A /* AppDelegate.swift */; };
@@ -156,6 +157,7 @@
 
 /* Begin PBXFileReference section */
 		CE296BEB2530722A00674C99 /* ArchiverError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiverError.swift; sourceTree = "<group>"; };
+		CE5C0A022F00A10000F0A002 /* ArchiverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiverTests.swift; sourceTree = "<group>"; };
 		CE2AC0572619673E00317DA3 /* BookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookTests.swift; sourceTree = "<group>"; };
 		CE5C0A042F00A10000F0A004 /* BookDocumentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookDocumentTests.swift; sourceTree = "<group>"; };
 		CE30280625305AA000986C9A /* Fomalhaut2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Fomalhaut2.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -369,6 +371,7 @@
 			isa = PBXGroup;
 			children = (
 				CE9DCB9D25722DA80024FB1B /* CollectionContentTests.swift */,
+				CE5C0A022F00A10000F0A002 /* ArchiverTests.swift */,
 				CE2AC0572619673E00317DA3 /* BookTests.swift */,
 				CE5C0A042F00A10000F0A004 /* BookDocumentTests.swift */,
 				CE30282025305AA200986C9A /* Info.plist */,
@@ -663,6 +666,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CE5C0A012F00A10000F0A001 /* ArchiverTests.swift in Sources */,
 				CE2AC0582619673E00317DA3 /* BookTests.swift in Sources */,
 				CE5C0A032F00A10000F0A003 /* BookDocumentTests.swift in Sources */,
 				CE9DCB9E25722DA80024FB1B /* CollectionContentTests.swift in Sources */,
@@ -869,6 +873,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -924,6 +929,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 			};
@@ -1207,7 +1213,7 @@
 			repositoryURL = "https://github.com/mtgto/Swiftra.git";
 			requirement = {
 				kind = upToNextMinorVersion;
-				minimumVersion = 0.6.0;
+				minimumVersion = 0.7.0;
 			};
 		};
 		CEAD7A0F25A494EC00927D10 /* XCRemoteSwiftPackageReference "Unrar.swift" */ = {

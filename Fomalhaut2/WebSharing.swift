@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Cocoa
-import NIO
 import RealmSwift
 import RxRealm
 import RxRelay
@@ -15,13 +14,24 @@ private let cacheControlKey = "Cache-Control"
 private let noCache = "no-cache"
 private let contentTypeJpeg = "image/jpeg"
 
-class WebSharing: NSObject {
+/// Route handlers run on the event loop threads of the web server.
+/// `lock` guards the mutable states and `assetArchive` shared with them.
+final class WebSharing: NSObject, @unchecked Sendable {
   static let shared = WebSharing()
   let remoteAddress = PublishRelay<String>()
   let started = BehaviorRelay<Bool>(value: false)
   private let server = App()
-  private var collections: [Collection] = []
-  private var books: [Book] = []
+  private var _collections: [Collection] = []
+  private var _books: [Book] = []
+  // Elements are frozen
+  private var collections: [Collection] {
+    get { self.lock.withLock { self._collections } }
+    set { self.lock.withLock { self._collections = newValue } }
+  }
+  private var books: [Book] {
+    get { self.lock.withLock { self._books } }
+    set { self.lock.withLock { self._books = newValue } }
+  }
   private let cache = NSCache<NSString, CombineArchiver>()
   private let assetArchive: Archive!
   private let remoteIpAddress = PublishRelay<String>()
@@ -36,6 +46,7 @@ class WebSharing: NSObject {
   enum WebServerError: Error {
     case badBookURL
     case notFoundAsset
+    case failedToResizeImage
   }
 
   override init() {
@@ -51,30 +62,30 @@ class WebSharing: NSObject {
       ]
     }
     self.server.addRoutes {
-      futureGet("/") { req in
+      get("/") { req in
         self.recordAccess(req)
-        return self.defaultHtml(req)
+        return self.defaultHtml()
       }
 
-      futureGet("/books/:id") { req in
+      get("/books/:id") { req in
         self.recordAccess(req)
-        return self.defaultHtml(req)
+        return self.defaultHtml()
       }
 
-      futureGet("/collections/:id") { req in
+      get("/collections/:id") { req in
         self.recordAccess(req)
-        return self.defaultHtml(req)
+        return self.defaultHtml()
       }
 
-      futureGet("/filters/:id") { req in
+      get("/filters/:id") { req in
         self.recordAccess(req)
-        return self.defaultHtml(req)
+        return self.defaultHtml()
       }
 
-      futureGet("/assets/:filename") { req in
+      get("/assets/:filename") { req in
         self.recordAccess(req)
         guard let filename = req.params("filename") else {
-          return req.eventLoop.makeSucceededFuture(self.notFound)
+          return self.notFound
         }
         let contentType: String
         if filename.hasSuffix(".js") {
@@ -86,8 +97,7 @@ class WebSharing: NSObject {
         } else {
           contentType = ContentType.applicationOctetStream.rawValue
         }
-        return self.loadAsset(filename, request: req)
-          .map { Response(data: $0, contentType: contentType) }
+        return Response(data: try self.loadAsset(filename), contentType: contentType)
       }
 
       get("/api/v1/collections") { req in
@@ -189,63 +199,26 @@ class WebSharing: NSObject {
         }
       }
 
-      futureGet("/images/books/:id/pages/:page") { req in
+      get("/images/books/:id/pages/:page") { req in
         self.recordAccess(req)
-        let promise = req.eventLoop.makePromise(of: Response.self)
         guard let book = self.books.first(where: { $0.id == req.params("id") }) else {
-          promise.succeed(self.notFound)
-          return promise.futureResult
+          return self.notFound
         }
         let page = req.params("page").flatMap { Int($0) } ?? 0
-        guard let archiver: Archiver = self.archiver(from: book) else {
-          promise.succeed(self.internalServerError)
-          return promise.futureResult
+        guard let archiver = self.archiver(from: book) else {
+          return self.internalServerError
         }
         if page < 0 || archiver.pageCount() <= page {
-          promise.succeed(self.notFound)
-          return promise.futureResult
+          return self.notFound
         }
-        let succeed = { (data: Data) in
-          promise.succeed(
-            Response(data: data, contentType: contentTypeJpeg, headers: [(cacheControlKey, "private, max-age=1440")]))
+        do {
+          let data = try await Self.resizedPageData(of: archiver, at: page)
+          return Response(
+            data: data, contentType: contentTypeJpeg, headers: [(cacheControlKey, "private, max-age=1440")])
+        } catch {
+          log.warning("Fail to load a page image: \(error, privacy: .public)")
+          return self.internalServerError
         }
-        // Decode the full-size image and resize it.
-        let decodeAndResize = {
-          archiver.image(at: page) { (result) in
-            switch result {
-            case .success(let image):
-              guard let data = image.resizedImageFixedAspectRatio(maxPixelsWide: 1024, maxPixelsHigh: 1024) else {
-                log.warning("Fail to resize image with unknown reason")
-                promise.succeed(self.internalServerError)
-                break
-              }
-              succeed(data)
-            case .failure(let error):
-              log.warning("Fail to resize image: \(error, privacy: .public)")
-              promise.succeed(self.internalServerError)
-            }
-          }
-        }
-        if let provider = (archiver as? CombineArchiver)?.imageDataProvider {
-          // Resize with ImageIO without decoding the full-size image
-          provider.imageData(at: page) { (result) in
-            switch result {
-            case .success(let rawData):
-              if let data = NSImage.thumbnailJPEGData(from: rawData, maxPixelsWide: 1024, maxPixelsHigh: 1024) {
-                succeed(data)
-              } else {
-                log.log("Fail to resize image with ImageIO. Fall back to decoding the full-size image")
-                decodeAndResize()
-              }
-            case .failure(let error):
-              log.warning("Fail to load image data: \(error, privacy: .public)")
-              promise.succeed(self.internalServerError)
-            }
-          }
-        } else {
-          decodeAndResize()
-        }
-        return promise.futureResult
       }
     }
 
@@ -274,14 +247,19 @@ class WebSharing: NSObject {
     self.started.accept(true)
   }
 
-  func stop(callback: ((Error?) -> Void)? = nil) {
-    if self.started.value {
+  func stop() async throws {
+    guard self.started.value else { return }
+    log.log("WebServer is stopping.")
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
       self.server.stop { (error) in
         log.log("WebServer is stopped")
         self.started.accept(false)
-        callback?(error)
+        if let error {
+          continuation.resume(throwing: error)
+        } else {
+          continuation.resume()
+        }
       }
-      log.log("WebServer is stopping.")
     }
   }
 
@@ -310,19 +288,19 @@ class WebSharing: NSObject {
     }
   }
 
-  private func defaultHtml(_ request: Request) -> EventLoopFuture<Response> {
-    return self.loadAsset("index.html", request: request)
-      .map { Response(data: $0, contentType: ContentType.textHtml.withCharset()) }
-      .recover { _ in
-        Response(text: "Error", status: .internalServerError, contentType: ContentType.textPlain.withCharset())
-      }
+  private func defaultHtml() -> Response {
+    do {
+      return Response(data: try self.loadAsset("index.html"), contentType: ContentType.textHtml.withCharset())
+    } catch {
+      return Response(text: "Error", status: .internalServerError, contentType: ContentType.textPlain.withCharset())
+    }
   }
 
-  private func loadAsset(_ filename: String, request: Request) -> EventLoopFuture<Data> {
-    let promise = request.eventLoop.makePromise(of: Data.self)
+  private func loadAsset(_ filename: String) throws -> Data {
+    self.lock.lock()
+    defer { self.lock.unlock() }
     guard let entry = self.assetArchive[filename] else {
-      promise.fail(WebServerError.notFoundAsset)
-      return promise.futureResult
+      throw WebServerError.notFoundAsset
     }
     var data: Data = Data()
     do {
@@ -331,15 +309,30 @@ class WebSharing: NSObject {
       ) { (html) in
         data.append(html)
       }
-      promise.succeed(data)
     } catch {
       log.warning("Error while loading asset \(filename): \(error, privacy: .public)")
-      promise.fail(error)
+      throw error
     }
-    return promise.futureResult
+    return data
   }
 
-  private func archiver(from book: Book) -> Archiver? {
+  /// Resize with ImageIO without decoding the full-size image if possible. Otherwise decode the full-size image.
+  private static func resizedPageData(of archiver: CombineArchiver, at page: Int) async throws -> Data {
+    if let provider = archiver.imageDataProvider {
+      let rawData = try await provider.imageData(at: page)
+      if let data = NSImage.thumbnailJPEGData(from: rawData, maxPixelsWide: 1024, maxPixelsHigh: 1024) {
+        return data
+      }
+      log.log("Fail to resize image with ImageIO. Fall back to decoding the full-size image")
+    }
+    let image = try await archiver.image(at: page)
+    guard let data = image.resizedImageFixedAspectRatio(maxPixelsWide: 1024, maxPixelsHigh: 1024) else {
+      throw WebServerError.failedToResizeImage
+    }
+    return data
+  }
+
+  private func archiver(from book: Book) -> CombineArchiver? {
     if let archiver = self.cache.object(forKey: book.id as NSString) {
       return archiver
     }
@@ -350,7 +343,7 @@ class WebSharing: NSObject {
     }
     _ = url.startAccessingSecurityScopedResource()
     do {
-      let typeName = try NSDocumentController.shared.typeForContents(of: url)
+      let typeName = try url.resourceValues(forKeys: [.typeIdentifierKey]).typeIdentifier ?? ""
       if let archiver = CombineArchiver(from: url, ofType: typeName) {
         self.cache.setObject(archiver, forKey: book.id as NSString)
         return archiver

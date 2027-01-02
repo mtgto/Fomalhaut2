@@ -5,7 +5,7 @@ import RxRelay
 
 // Selected content in sidebar
 enum CollectionContent: Equatable {
-  static let selected = BehaviorRelay<CollectionContent?>(value: nil)
+  @MainActor static let selected = BehaviorRelay<CollectionContent?>(value: nil)
 
   case collection(Collection)
   case filter(Filter)

@@ -17,8 +17,8 @@ private let firstImageViewMouseUpNotificationName = Notification.Name("firstImag
 private let secondImageViewMouseUpNotificationName = Notification.Name("secondImageViewMouseUp")
 
 class SpreadPageViewController: NSViewController {
-  static let showPageNumberKey = "showPageNumber"
-  static let keepFirstImageWindowSizeKey = "keepFirstImageWindowSize"
+  nonisolated static let showPageNumberKey = "showPageNumber"
+  nonisolated static let keepFirstImageWindowSizeKey = "keepFirstImageWindowSize"
   let pageCount: BehaviorRelay<Int> = BehaviorRelay(value: 0)
   let pageOrder: BehaviorRelay<PageOrder> = BehaviorRelay(value: .rtl)
   let viewStyle: BehaviorRelay<BookViewStyle> = BehaviorRelay(value: .spread)
@@ -127,7 +127,7 @@ class SpreadPageViewController: NSViewController {
       count: min(self.pageCount.value - self.currentPageIndex.value, 16)
     )
     .map { pageIndex in
-      document.image(at: pageIndex)
+      Single.create { try await document.image(at: pageIndex) }
     }
     .concat()
     .buffer(

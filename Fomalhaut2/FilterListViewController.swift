@@ -8,7 +8,7 @@ import RxRelay
 import RxSwift
 
 class FilterListViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate {
-  static let selectedCollectionContentIdKey = "selectedCollectionContentId"
+  nonisolated static let selectedCollectionContentIdKey = "selectedCollectionContentId"
   private let rootItems = [
     NSLocalizedString("LibraryHeader", comment: "Library"),
     NSLocalizedString("CollectionHeader", comment: "Collection"),

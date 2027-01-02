@@ -78,15 +78,15 @@ class MainWindowController: NSWindowController, NSWindowDelegate, NSMenuItemVali
   @IBAction func startWebServer(_ sender: Any) {
     if WebSharing.shared.started.value {
       self.webSharingButton.isEnabled = false
-      WebSharing.shared.stop { error in
-        DispatchQueue.main.async {
-          self.webSharingButton.isEnabled = true
-        }
-        log.debug("Stopped WebSharing")
-        if let error {
+      Task {
+        do {
+          try await WebSharing.shared.stop()
+          log.debug("Stopped WebSharing")
+        } catch {
           // TODO: Show alert
           log.error("Error while stopping web sharing: \(error, privacy: .public)")
         }
+        self.webSharingButton.isEnabled = true
       }
     } else {
       let vc = WebSharingViewController(nibName: WebSharingViewController.className(), bundle: nil)

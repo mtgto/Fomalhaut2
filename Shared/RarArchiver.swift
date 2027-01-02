@@ -4,7 +4,7 @@
 import Cocoa
 import Unrar
 
-public class RarArchiver: Archiver {
+public final class RarArchiver: Archiver {
   public static let utis: [String] = ["com.rarlab.rar-archive", "net.mtgto.Fomalhaut2.cbr"]
   public static let extensions: [String] = ["rar", "cbr"]
   private let fileURL: URL
@@ -39,34 +39,18 @@ public class RarArchiver: Archiver {
   public func pageCount() -> Int {
     return self.entries.count
   }
-
-  public func image(at page: Int, completion: @escaping (Result<NSImage, ArchiverError>) -> Void) {
-    self.imageData(at: page) { result in
-      switch result {
-      case .success(let data):
-        guard let image = NSImage(data: data) else {
-          completion(.failure(ArchiverError.brokenFile))
-          return
-        }
-        completion(.success(image))
-      case .failure(let error):
-        completion(.failure(error))
-      }
-    }
-  }
 }
 
 extension RarArchiver: ImageDataProviding {
-  public func imageData(at page: Int, completion: @escaping (Result<Data, ArchiverError>) -> Void) {
-    self.operationQueue.addOperation {
+  public func imageData(at page: Int) async throws -> Data {
+    return try await self.operationQueue.run {
       let entry = self.entries[page]
       do {
         let archive = try Archive(path: self.fileURL.path)
-        let data = try archive.extract(entry)
-        completion(.success(data))
+        return try archive.extract(entry)
       } catch {
         log.error("Error while extracting at \(page): \(error, privacy: .public)")
-        completion(.failure(ArchiverError.brokenFile))
+        throw ArchiverError.brokenFile
       }
     }
   }

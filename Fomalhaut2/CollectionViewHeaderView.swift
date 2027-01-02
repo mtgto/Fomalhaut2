@@ -4,7 +4,7 @@
 import Cocoa
 
 class CollectionViewHeaderView: NSView, NSCollectionViewElement {
-  static let itemSizeIndexKey = "collectionViewitemSizeIndex"
+  nonisolated static let itemSizeIndexKey = "collectionViewitemSizeIndex"
   static let itemSizes: [NSSize] = [
     NSMakeSize(100.125, 153), NSMakeSize(120.15, 183.6), NSMakeSize(133.5, 204),
   ]
@@ -13,18 +13,20 @@ class CollectionViewHeaderView: NSView, NSCollectionViewElement {
   @IBOutlet weak var collectionSizeSlider: NSSlider!
 
   override func awakeFromNib() {
-    self.orderButton.removeAllItems()
-    self.orderButton.addItems(withTitles: [
-      NSLocalizedString("SortPopupTitle", comment: "Sort by"),
-      NSLocalizedString("CreatedAtCaption", comment: "Created"),
-      NSLocalizedString("ViewCountCaption", comment: "View count"),
-      NSLocalizedString("NameCaption", comment: "Name"),
-    ])
-    let collectionOrder = CollectionOrder(
-      rawValue: UserDefaults.standard.string(forKey: BookCollectionViewController.collectionOrderKey)!)!
-    self.orderButton.item(at: self.menuItemIndex(collectionOrder: collectionOrder))!.state = .on
-    self.collectionSizeSlider.integerValue = UserDefaults.standard.integer(
-      forKey: CollectionViewHeaderView.itemSizeIndexKey)
+    MainActor.assumeIsolated {
+      self.orderButton.removeAllItems()
+      self.orderButton.addItems(withTitles: [
+        NSLocalizedString("SortPopupTitle", comment: "Sort by"),
+        NSLocalizedString("CreatedAtCaption", comment: "Created"),
+        NSLocalizedString("ViewCountCaption", comment: "View count"),
+        NSLocalizedString("NameCaption", comment: "Name"),
+      ])
+      let collectionOrder = CollectionOrder(
+        rawValue: UserDefaults.standard.string(forKey: BookCollectionViewController.collectionOrderKey)!)!
+      self.orderButton.item(at: self.menuItemIndex(collectionOrder: collectionOrder))!.state = .on
+      self.collectionSizeSlider.integerValue = UserDefaults.standard.integer(
+        forKey: CollectionViewHeaderView.itemSizeIndexKey)
+    }
   }
 
   private func menuItemIndex(collectionOrder: CollectionOrder) -> Int {

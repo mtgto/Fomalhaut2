@@ -4,7 +4,8 @@
 import Cocoa
 import ZIPFoundation
 
-public class ZipArchiver: Archiver {
+/// `archive` is not thread-safe. After `init` it is only used on the serial `operationQueue`.
+public final class ZipArchiver: Archiver, @unchecked Sendable {
   public static let utis: [String] = ["com.pkware.zip-archive", "net.mtgto.Fomalhaut2.cbz"]
   public static let extensions: [String] = ["zip", "cbz"]
   private let archive: Archive
@@ -32,26 +33,11 @@ public class ZipArchiver: Archiver {
   public func pageCount() -> Int {
     return self.entries.count
   }
-
-  public func image(at page: Int, completion: @escaping (Result<NSImage, ArchiverError>) -> Void) {
-    self.imageData(at: page) { result in
-      switch result {
-      case .success(let data):
-        guard let image = NSImage(data: data) else {
-          completion(.failure(ArchiverError.brokenFile))
-          return
-        }
-        completion(.success(image))
-      case .failure(let error):
-        completion(.failure(error))
-      }
-    }
-  }
 }
 
 extension ZipArchiver: ImageDataProviding {
-  public func imageData(at page: Int, completion: @escaping (Result<Data, ArchiverError>) -> Void) {
-    self.operationQueue.addOperation {
+  public func imageData(at page: Int) async throws -> Data {
+    return try await self.operationQueue.run {
       let entry = self.entries[page]
       var rawData = Data()
       do {
@@ -61,14 +47,16 @@ extension ZipArchiver: ImageDataProviding {
           (data) in
           // log.debug("size of data = \(data.count)")
           rawData.append(data)
-          if rawData.count >= entry.uncompressedSize {
-            completion(.success(rawData))
-          }
         }
       } catch {
         log.error("Error while extracting at \(page): \(error, privacy: .public)")
-        completion(.failure(ArchiverError.brokenFile))
+        throw ArchiverError.brokenFile
       }
+      guard rawData.count >= entry.uncompressedSize else {
+        log.error("Extracted data at \(page) is shorter than expected")
+        throw ArchiverError.brokenFile
+      }
+      return rawData
     }
   }
 }

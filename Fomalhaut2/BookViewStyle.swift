@@ -3,7 +3,7 @@
 
 import Foundation
 
-public enum BookViewStyle: Int {
+public enum BookViewStyle: Int, Sendable {
   // Two pages per view
   case spread = 0
   // Single page per view

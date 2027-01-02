@@ -3,7 +3,7 @@
 
 import Cocoa
 
-class FolderArchiver: Archiver {
+final class FolderArchiver: Archiver {
   public static let utis: [String] = ["public.folder"]
   public static let extensions: [String] = []
   private let entries: [URL]
@@ -28,12 +28,11 @@ class FolderArchiver: Archiver {
     return self.entries.count
   }
 
-  func image(at page: Int, completion: @escaping (Result<NSImage, ArchiverError>) -> Void) {
-    if let image = NSImage(contentsOf: self.entries[page]) {
-      completion(.success(image))
-    } else {
+  func image(at page: Int) async throws -> sending NSImage {
+    guard let image = NSImage(contentsOf: self.entries[page]) else {
       log.error("Can not load a image from \(self.entries[page].path)")
-      completion(.failure(ArchiverError.brokenFile))
+      throw ArchiverError.brokenFile
     }
+    return image
   }
 }

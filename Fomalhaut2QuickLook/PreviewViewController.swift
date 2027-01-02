@@ -3,15 +3,7 @@
 
 import Cocoa
 import Quartz
-import RxCocoa
-import RxRelay
-@preconcurrency import RxSwift
 import Shared
-
-struct LoadedImage {
-  let preload: Bool
-  let images: [NSImage]
-}
 
 let log = Shared.log
 let firstImageViewMouseUpNotificationName = Notification.Name("firstImageViewMouseUp")
@@ -19,11 +11,11 @@ let secondImageViewMouseUpNotificationName = Notification.Name("secondImageViewM
 
 class PreviewViewController: NSViewController, QLPreviewingController {
   private var archiver: Archiver? = nil
-  private let pageCount: BehaviorRelay<Int> = BehaviorRelay(value: 0)
-  private let pageOrder: BehaviorRelay<PageOrder> = BehaviorRelay(value: .rtl)
-  private let currentPageIndex: BehaviorRelay<Int> = BehaviorRelay(value: 0)
+  private var pageCount: Int = 0
+  private var pageOrder: PageOrder = .rtl
+  private var currentPageIndex: Int = 0
   private var shiftedSignlePage: Bool = false
-  private let disposeBag = DisposeBag()
+  private var loadTask: Task<Void, Never>? = nil
   private var swipeDeltaX: CGFloat = 0
   private var swipeDeltaY: CGFloat = 0
 
@@ -42,105 +34,118 @@ class PreviewViewController: NSViewController, QLPreviewingController {
     self.firstImageView.notificationName = firstImageViewMouseUpNotificationName
     self.secondImageView.notificationName = secondImageViewMouseUpNotificationName
 
-    NotificationCenter.default.rx.notification(firstImageViewMouseUpNotificationName, object: nil)
-      .subscribe(onNext: { notification in
-        let shiftPressed = notification.userInfo?[BookImageView.shiftPressed] as? Bool ?? false
-        if self.secondImageView.isHidden && !shiftPressed {
-          self.forwardPage()
-        } else {
-          self.backwardPage()
-        }
-      })
-      .disposed(by: self.disposeBag)
-    NotificationCenter.default.rx.notification(secondImageViewMouseUpNotificationName, object: nil)
-      .subscribe(onNext: { notification in
-        let shiftPressed = notification.userInfo?[BookImageView.shiftPressed] as? Bool ?? false
-        if shiftPressed {
-          self.backwardPage()
-        } else {
-          self.forwardPage()
-        }
-      })
-      .disposed(by: self.disposeBag)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(firstImageViewMouseUp(_:)), name: firstImageViewMouseUpNotificationName, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(secondImageViewMouseUp(_:)), name: secondImageViewMouseUpNotificationName, object: nil)
   }
 
-  private func fetchImages(pageIndex: Int, archiver: Archiver) -> Observable<LoadedImage> {
-    return Observable.range(
-      start: self.currentPageIndex.value,
-      count: min(self.pageCount.value - self.currentPageIndex.value, 2)
-    )
-    .map { pageIndex in
-      self.loadImage(pageIndex: pageIndex, archiver: archiver)
+  @objc private func firstImageViewMouseUp(_ notification: Notification) {
+    let shiftPressed = notification.userInfo?[BookImageView.shiftPressed] as? Bool ?? false
+    if self.secondImageView.isHidden && !shiftPressed {
+      self.forwardPage()
+    } else {
+      self.backwardPage()
     }
-    .concat()
-    .buffer(
-      timeSpan: .never, count: pageIndex == 0 && !self.shiftedSignlePage ? 1 : 2,
-      scheduler: MainScheduler.instance
-    )
-    .enumerated()
-    // Called on a background thread
-    .map { @Sendable in LoadedImage(preload: $0.index > 0, images: $0.element) }
   }
 
-  private func loadImage(pageIndex: Int, archiver: Archiver) -> Observable<NSImage> {
-    // The closures below are called on a background thread
-    return Single.create { try await archiver.image(at: pageIndex) }
-      .asObservable()
-      .do(onNext: { @Sendable _ in log.debug("success to load image at \(pageIndex)") })
-      .catch { @Sendable error in
-        // do nothing (= skip broken page)
-        // TODO: Remember error index in ZipDocument not to reload same error page
-        log.error("fail to load image at \(pageIndex): \(error, privacy: .public)")
-        return .empty()
+  @objc private func secondImageViewMouseUp(_ notification: Notification) {
+    let shiftPressed = notification.userInfo?[BookImageView.shiftPressed] as? Bool ?? false
+    if shiftPressed {
+      self.backwardPage()
+    } else {
+      self.forwardPage()
+    }
+  }
+
+  /// Show the images of the page. It cancels the previous call if that is still loading.
+  @discardableResult
+  private func showPage(at pageIndex: Int) -> Task<Void, Never>? {
+    self.loadTask?.cancel()
+    self.currentPageIndex = pageIndex
+    guard let archiver = self.archiver else { return nil }
+    let pageCount = self.pageCount
+    let maxImageCount = pageIndex == 0 && !self.shiftedSignlePage ? 1 : 2
+    let task = Task {
+      var images: [NSImage] = []
+      for page in pageIndex..<min(pageIndex + 2, pageCount) where images.count < maxImageCount {
+        do {
+          images.append(try await archiver.image(at: page))
+          log.debug("success to load image at \(page)")
+        } catch {
+          // do nothing (= skip broken page)
+          // TODO: Remember error index in ZipDocument not to reload same error page
+          log.error("fail to load image at \(page): \(error, privacy: .public)")
+        }
+        if Task.isCancelled { return }
       }
+      self.display(images)
+    }
+    self.loadTask = task
+    return task
+  }
+
+  private func display(_ images: [NSImage]) {
+    // TODO: It might be empty if all files are broken
+    guard let firstImage = images.first else { return }
+    self.firstImageView.image = firstImage
+    if images.count >= 2 {
+      self.firstImageView.imageAlignment = self.pageOrder == .rtl ? .alignLeft : .alignRight
+      self.secondImageView.imageAlignment = self.pageOrder == .rtl ? .alignRight : .alignLeft
+      self.secondImageView.image = images[1]
+      self.secondImageView.isHidden = false
+    } else {
+      self.firstImageView.imageAlignment = .alignCenter
+      self.secondImageView.isHidden = true
+    }
   }
 
   // increment page (two page increment)
   func forwardPage() {
-    let incremental = self.currentPageIndex.value == 0 && !self.shiftedSignlePage ? 1 : 2
-    if self.currentPageIndex.value + incremental < self.pageCount.value {
-      self.currentPageIndex.accept(self.currentPageIndex.value + incremental)
+    let incremental = self.currentPageIndex == 0 && !self.shiftedSignlePage ? 1 : 2
+    if self.currentPageIndex + incremental < self.pageCount {
+      self.showPage(at: self.currentPageIndex + incremental)
     }
   }
 
   func forwardSinglePage() {
     if self.canForwardPage() {
-      self.currentPageIndex.accept(self.currentPageIndex.value + 1)
+      self.showPage(at: self.currentPageIndex + 1)
       self.shiftedSignlePage = !self.shiftedSignlePage
     }
   }
 
   // decrement page (two page decrement)
   func backwardPage() {
-    let decremental = self.currentPageIndex.value == 1 ? 1 : 2
-    if self.currentPageIndex.value - decremental >= 0 {
-      self.currentPageIndex.accept(self.currentPageIndex.value - decremental)
+    let decremental = self.currentPageIndex == 1 ? 1 : 2
+    if self.currentPageIndex - decremental >= 0 {
+      self.showPage(at: self.currentPageIndex - decremental)
     }
   }
 
   func backwardSinglePage() {
     if self.canBackwardPage() {
-      self.currentPageIndex.accept(self.currentPageIndex.value - 1)
+      self.showPage(at: self.currentPageIndex - 1)
       self.shiftedSignlePage = !self.shiftedSignlePage
     }
   }
 
   func canForwardPage() -> Bool {
-    return self.currentPageIndex.value + 1 < self.pageCount.value
+    return self.currentPageIndex + 1 < self.pageCount
   }
 
   func canBackwardPage() -> Bool {
-    return self.currentPageIndex.value - 1 >= 0
+    return self.currentPageIndex - 1 >= 0
   }
 
   func firstPage() {
-    self.currentPageIndex.accept(0)
+    self.showPage(at: 0)
   }
 
   func setPageOrder(_ pageOrder: PageOrder) {
     self.imageStackView.userInterfaceLayoutDirection =
       pageOrder == .rtl ? .rightToLeft : .leftToRight
-    self.pageOrder.accept(pageOrder)
+    self.pageOrder = pageOrder
   }
 
   override func scrollWheel(with event: NSEvent) {
@@ -160,10 +165,10 @@ class PreviewViewController: NSViewController, QLPreviewingController {
       if abs(self.swipeDeltaX) > abs(self.swipeDeltaY) {
         if self.swipeDeltaX < -50 {
           // go left page
-          self.pageOrder.value == .ltr ? self.forwardPage() : self.backwardPage()
+          self.pageOrder == .ltr ? self.forwardPage() : self.backwardPage()
         } else if swipeDeltaX > 50 {
           // go right page
-          self.pageOrder.value == .rtl ? self.forwardPage() : self.backwardPage()
+          self.pageOrder == .rtl ? self.forwardPage() : self.backwardPage()
         }
       } else {
         if self.swipeDeltaY < -50 {
@@ -193,43 +198,11 @@ class PreviewViewController: NSViewController, QLPreviewingController {
     guard let archiver = CombineArchiver(from: url, ofType: "") else {
       throw ArchiverError.brokenFile
     }
-    self.pageCount.accept(archiver.pageCount())
-    if self.pageCount.value == 0 {
+    self.pageCount = archiver.pageCount()
+    if self.pageCount == 0 {
       throw ArchiverError.noImage
     }
     self.archiver = archiver
-    let imageLoaded = self.currentPageIndex.flatMapLatest { (currentPageIndex) in
-      self.fetchImages(pageIndex: currentPageIndex, archiver: archiver)
-    }
-    imageLoaded
-      .observe(on: MainScheduler.instance)
-      .subscribe(
-        onNext: { (loadedImage) in
-          if loadedImage.preload || loadedImage.images.count == 0 {
-            return
-          }
-          let images = loadedImage.images
-          let firstImage: NSImage = images.first!  // TODO: It might be nil if all files are broken
-          let secondImage: NSImage? = images.count >= 2 ? images.last : nil
-
-          self.firstImageView.image = firstImage
-          if secondImage != nil {
-            self.firstImageView.imageAlignment = self.pageOrder.value == .rtl ? .alignLeft : .alignRight
-            self.secondImageView.imageAlignment = self.pageOrder.value == .rtl ? .alignRight : .alignLeft
-            self.secondImageView.image = secondImage
-            self.secondImageView.isHidden = false
-          } else {
-            self.firstImageView.imageAlignment = .alignCenter
-            self.secondImageView.isHidden = true
-          }
-        }
-      )
-      .disposed(by: self.disposeBag)
-    do {
-      _ = try await imageLoaded.take(1).asSingle().value
-    } catch {
-      log.error("Failed to load image: \(error, privacy: .public)")
-      throw error
-    }
+    await self.showPage(at: 0)?.value
   }
 }

@@ -21,8 +21,6 @@
 		CE4641AA25EA7F33004F0F0D /* RxRealm in Frameworks */ = {isa = PBXBuildFile; productRef = CE4641A925EA7F33004F0F0D /* RxRealm */; };
 		CE4641B025EA7F79004F0F0D /* RxCocoa in Frameworks */ = {isa = PBXBuildFile; productRef = CE4641AF25EA7F79004F0F0D /* RxCocoa */; };
 		CE4641B225EA7F79004F0F0D /* RxSwift in Frameworks */ = {isa = PBXBuildFile; productRef = CE4641B125EA7F79004F0F0D /* RxSwift */; };
-		CE4641B625EA7F91004F0F0D /* RxCocoa in Frameworks */ = {isa = PBXBuildFile; productRef = CE4641B525EA7F91004F0F0D /* RxCocoa */; };
-		CE4641B825EA7F91004F0F0D /* RxSwift in Frameworks */ = {isa = PBXBuildFile; productRef = CE4641B725EA7F91004F0F0D /* RxSwift */; };
 		CE4641CA25EB6E45004F0F0D /* CollectionOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4641C925EB6E45004F0F0D /* CollectionOrder.swift */; };
 		CE53D8CE2D7DE0870013806A /* ArchiverImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE53D8CD2D7DE0870013806A /* ArchiverImage.swift */; };
 		CE654D762537E9530051D575 /* Credits.rtf in Resources */ = {isa = PBXBuildFile; fileRef = CE654D752537E9520051D575 /* Credits.rtf */; };
@@ -280,9 +278,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				CE4641B625EA7F91004F0F0D /* RxCocoa in Frameworks */,
 				CEF8C98325E4E1E9005347BF /* Quartz.framework in Frameworks */,
-				CE4641B825EA7F91004F0F0D /* RxSwift in Frameworks */,
 				CEF8C99625E4E1F6005347BF /* Shared.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -529,8 +525,6 @@
 			);
 			name = Fomalhaut2QuickLook;
 			packageProductDependencies = (
-				CE4641B525EA7F91004F0F0D /* RxCocoa */,
-				CE4641B725EA7F91004F0F0D /* RxSwift */,
 			);
 			productName = Fomalhaut2QuickLook;
 			productReference = CEF8C98125E4E1E9005347BF /* Fomalhaut2QuickLook.appex */;
@@ -1256,16 +1250,6 @@
 			productName = RxCocoa;
 		};
 		CE4641B125EA7F79004F0F0D /* RxSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = CE296C2F2530A4E400674C99 /* XCRemoteSwiftPackageReference "RxSwift" */;
-			productName = RxSwift;
-		};
-		CE4641B525EA7F91004F0F0D /* RxCocoa */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = CE296C2F2530A4E400674C99 /* XCRemoteSwiftPackageReference "RxSwift" */;
-			productName = RxCocoa;
-		};
-		CE4641B725EA7F91004F0F0D /* RxSwift */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CE296C2F2530A4E400674C99 /* XCRemoteSwiftPackageReference "RxSwift" */;
 			productName = RxSwift;
